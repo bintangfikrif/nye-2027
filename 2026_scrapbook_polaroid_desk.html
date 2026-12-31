@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 Scrapbook & Polaroid Desk → 2027</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Instrument Serif, DM Sans, Caveat (Handwritten) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+                        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+                        hand: ['"Caveat"', 'cursive'],
+                    },
+                    colors: {
+                        paper: '#F6F1E9',
+                        paperDark: '#EAE1D3',
+                        espresso: '#2B2118',
+                        walnut: '#5C4A3A',
+                        terracotta: '#C46D52',
+                        sage: '#7A8B74',
+                        gold: '#C5A059',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Warm analog paper background with subtle SVG grain overlay */
+        body {
+            background-color: #F6F1E9;
+            color: #2B2118;
+            overflow-x: hidden;
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Subtle desk mat dot grid */
+        .desk-surface {
+            background-image: radial-gradient(rgba(92, 74, 58, 0.14) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* 3D Polaroid Flip Mechanics */
+        .perspective-1200 {
+            perspective: 1200px;
+        }
+        .polaroid-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+        }
+        .polaroid-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .polaroid-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .polaroid-back {
+            transform: rotateY(180deg);
+            background-color: #FCF9F2;
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 29px,
+                rgba(197, 160, 89, 0.18) 30px
+            );
+        }
+
+        /* Subtle organic tilt on desktop that straightens on hover */
+        .polaroid-tilt {
+            transform: rotate(-1.6deg);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+        }
+        .polaroid-tilt:hover {
+            transform: rotate(0deg) translateY(-4px);
+        }
+
+        /* Film strip perforation effect */
+        .film-strip {
+            background-color: #2B2118;
+            position: relative;
+        }
+        .film-sprockets {
+            background-image: repeating-linear-gradient(
+                to right,
+                transparent 0px,
+                transparent 10px,
+                rgba(246, 241, 233, 0.22) 10px,
+                rgba(246, 241, 233, 0.22) 22px,
+                transparent 22px,
+                transparent 36px
+            );
+            height: 6px;
+        }
+
+        /* Hide scrollbars cleanly on film roll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Washi tape accent */
+        .washi-tape {
+            background: rgba(196, 109, 82, 0.28);
+            backdrop-filter: blur(2px);
+            box-shadow: 0 1px 3px rgba(43, 33, 24, 0.08);
+        }
+
+        /* Card swap animation */
+        @keyframes slideInCard {
+            from { opacity: 0; transform: translateY(14px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .card-enter {
+            /* No `forwards` fill: it would keep overriding the .is-flipped rotateY transform */
+            animation: slideInCard 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Envelope Modal Animation */
+        @keyframes envelopeOpen {
+            from { opacity: 0; transform: scale(0.92) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .envelope-enter {
+            animation: envelopeOpen 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col justify-between desk-surface selection:bg-terracotta/20 selection:text-espresso">
+
+    <!-- Warm Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ==========================================
+         1. COMPACT HEADER & LIVE COUNTDOWN
+    =========================================== -->
+    <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-espresso text-paper flex items-center justify-center font-serif italic text-lg shadow-sm">
+                26
+            </div>
+            <div class="leading-tight">
+                <h1 class="font-serif text-xl sm:text-2xl tracking-tight text-espresso">
+                    Our Analog Year <span class="italic text-terracotta">2026</span>
+                </h1>
+                <p class="text-[11px] uppercase tracking-[0.18em] text-walnut/80">
+                    Scrapbook &amp; Polaroid Desk
+                </p>
+            </div>
+        </div>
+
+        <!-- Countdown + Controls -->
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <!-- Live Countdown Pill -->
+            <div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-paperDark/80 border border-walnut/15 shadow-sm text-xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-terracotta animate-pulse"></span>
+                <span id="countdown-label" class="text-[10px] uppercase tracking-wider text-walnut hidden sm:inline">To 2027:</span>
+                <span id="countdown-display" class="font-mono font-semibold text-espresso tabular-nums">00h : 00m : 00s</span>
+            </div>
+
+            <!-- Sound Toggle (Muted by default) -->
+            <button id="sound-toggle" type="button" title="Toggle soft flip sound" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/70 hover:bg-white border border-walnut/15 text-walnut text-xs transition cursor-pointer">
+                <span id="sound-icon">🔇</span>
+                <span class="hidden sm:inline text-[11px]">Sound</span>
+            </button>
+
+            <!-- Skip to Midnight Preview Toggle -->
+            <button id="skip-midnight-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-espresso hover:bg-walnut text-paper text-[11px] font-medium tracking-wide transition cursor-pointer shadow-sm">
+                Skip to Midnight
+            </button>
+        </div>
+    </header>
+
+    <!-- ==========================================
+         2. MAIN DESK: INTERACTIVE POLAROID DECK
+    =========================================== -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col items-center justify-center">
+        
+        <!-- Progress / Viewed Counter -->
+        <div class="mb-4 flex items-center gap-3 text-xs text-walnut">
+            <span id="frame-counter" class="font-mono uppercase tracking-widest text-[11px] bg-paperDark px-2.5 py-0.5 rounded-md border border-walnut/10">
+                Frame 01 / 12
+            </span>
+            <span class="text-walnut/40">&bull;</span>
+            <span id="viewed-status" class="text-[11px] tracking-wide">
+                1 of 12 memories opened
+            </span>
+        </div>
+
+        <!-- Desk Area with Left/Right Arrows + Center 3D Polaroid -->
+        <div class="relative w-full flex items-center justify-center gap-3 sm:gap-8">
+            
+            <!-- Prev Arrow Button -->
+            <button id="prev-btn" type="button" aria-label="Previous month" class="hidden sm:flex w-11 h-11 rounded-full bg-white/80 hover:bg-white border border-walnut/20 text-espresso items-center justify-center shadow-sm hover:shadow transition cursor-pointer shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                </svg>
+            </button>
+
+            <!-- 3D Flip Polaroid Card Wrapper -->
+            <div class="polaroid-tilt relative w-full max-w-[350px] sm:max-w-[390px] h-[470px] sm:h-[510px] perspective-1200">
+                <!-- Decorative Washi Tape at top -->
+                <div class="washi-tape absolute -top-3.5 left-1/2 -translate-x-1/2 w-28 h-7 -rotate-2 z-20 pointer-events-none"></div>
+
+                <!-- Flippable Card Inner -->
+                <div id="polaroid-inner" class="polaroid-inner w-full h-full cursor-pointer" title="Click to flip card">
+                    
+                    <!-- FRONT FACE -->
+                    <div class="polaroid-face bg-[#FFFDF9] rounded-[4px] p-3.5 sm:p-4 pb-6 shadow-[0_18px_40px_rgba(43,33,24,0.14),0_2px_6px_rgba(43,33,24,0.08)] border border-walnut/10 flex flex-col">
+                        <!-- Photo Frame -->
+                        <div class="relative w-full aspect-[4/3.6] bg-paperDark overflow-hidden rounded-[2px] border border-walnut/10">
+                            <img id="card-image" src="" alt="Monthly memory" class="w-full h-full object-cover transition-opacity duration-300">
+                            <!-- Subtle analog film date stamp -->
+                            <span id="card-date-stamp" class="absolute bottom-2 right-2.5 font-mono text-[10px] tracking-widest text-amber-200/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] bg-black/25 px-1.5 py-0.5 rounded-sm">
+                                01.14.26
+                            </span>
+                        </div>
+
+                        <!-- Bottom Handwritten Caption Area -->
+                        <div class="flex-1 pt-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-walnut/75 mb-1">
+                                    <span id="card-month" class="font-semibold text-terracotta">January</span>
+                                    <span id="card-location" class="truncate max-w-[160px]">South Bekasi</span>
+                                </div>
+                                <h2 id="card-title" class="font-serif text-2xl sm:text-[26px] leading-tight text-espresso mb-1">
+                                    A Quiet Start
+                                </h2>
+                                <p id="card-front-caption" class="font-hand text-xl sm:text-[22px] leading-snug text-walnut">
+                                    Warm coffee and talking about where we wanted to go this year.
+                                </p>
+                            </div>
+
+                            <!-- Flip Hint Footer -->
+                            <div class="pt-2 border-t border-walnut/10 flex items-center justify-between text-[11px] text-walnut/70">
+                                <span class="italic font-serif text-sm text-walnut/80">Tap card for secret note</span>
+                                <span class="inline-flex items-center gap-1 font-medium text-espresso">
+                                    Flip
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                    </svg>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BACK FACE (SECRET NOTE) -->
+                    <div class="polaroid-face polaroid-back rounded-[4px] p-6 sm:p-7 shadow-[0_18px_40px_rgba(43,33,24,0.16)] border border-walnut/15 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-terracotta/25 pb-3 mb-5">
+                                <span class="text-[11px] uppercase tracking-[0.2em] text-terracotta font-semibold">
+                                    Back of Print &bull; Secret Note
+                                </span>
+                                <span id="back-month-label" class="font-mono text-xs text-walnut/70">JAN '26</span>
+                            </div>
+                            <h3 id="back-title" class="font-serif italic text-2xl text-espresso mb-4">
+                                What I didn't say out loud...
+                            </h3>
+                            <p id="card-back-note" class="font-hand text-2xl sm:text-[26px] leading-relaxed text-espresso/90">
+                                Note text goes here.
+                            </p>
+                        </div>
+
+                        <div class="pt-4 border-t border-walnut/15 flex items-center justify-between text-xs text-walnut">
+                            <span class="font-mono text-[10px] uppercase tracking-widest opacity-70">Archived 2026</span>
+                            <span class="inline-flex items-center gap-1 font-medium text-terracotta">
+                                Flip back to photo &circlearrowleft;
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Next Arrow Button -->
+            <button id="next-btn" type="button" aria-label="Next month" class="hidden sm:flex w-11 h-11 rounded-full bg-white/80 hover:bg-white border border-walnut/20 text-espresso items-center justify-center shadow-sm hover:shadow transition cursor-pointer shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Mobile Arrow Controls + Open 2027 Letter CTA -->
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button id="mobile-prev-btn" type="button" class="sm:hidden px-4 py-2 rounded-full bg-white/80 border border-walnut/20 text-espresso text-xs font-medium cursor-pointer">
+                &larr; Prev
+            </button>
+            <button id="flip-btn" type="button" class="px-5 py-2.5 rounded-full bg-white/90 hover:bg-white border border-walnut/20 text-espresso text-xs font-medium shadow-sm transition cursor-pointer">
+                Flip Card &circlearrowright;
+            </button>
+            <button id="open-letter-btn" type="button" class="px-5 py-2.5 rounded-full bg-terracotta/90 hover:bg-terracotta text-paper text-xs font-medium tracking-wide shadow-md transition flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                <span id="letter-btn-icon">🔒</span>
+                <span id="letter-btn-text">Open 2027 Letter</span>
+            </button>
+            <button id="mobile-next-btn" type="button" class="sm:hidden px-4 py-2 rounded-full bg-white/80 border border-walnut/20 text-espresso text-xs font-medium cursor-pointer">
+                Next &rarr;
+            </button>
+        </div>
+    </main>
+
+    <!-- ==========================================
+         3. 12-MONTH FILM ROLL SELECTOR STRIP
+    =========================================== -->
+    <footer class="w-full mt-2">
+        <div class="film-strip w-full py-2.5 shadow-inner">
+            <div class="film-sprockets mb-2 opacity-80"></div>
+            <div id="film-roll" class="max-w-5xl mx-auto px-4 flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar snap-x">
+                <!-- Month tabs injected by JS -->
+            </div>
+            <div class="film-sprockets mt-2 opacity-80"></div>
+        </div>
+        <div class="text-center py-2 text-[10px] uppercase tracking-[0.2em] text-walnut/60">
+            Use arrow keys &larr; &rarr; to browse &bull; Click polaroid to flip
+        </div>
+    </footer>
+
+    <!-- ==========================================
+         4. SEALED ENVELOPE & 2027 WISH MODAL
+    =========================================== -->
+    <div id="letter-modal" class="hidden fixed inset-0 z-50 bg-espresso/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+        <div class="envelope-enter relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-[#FCF9F2] rounded-lg shadow-2xl border border-gold/40 p-6 sm:p-10 text-espresso">
+            <!-- Close Button -->
+            <button id="close-modal-btn" type="button" aria-label="Close letter" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-paperDark hover:bg-walnut/15 flex items-center justify-center text-espresso transition cursor-pointer">
+                &times;
+            </button>
+
+            <!-- Wax Seal Header -->
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-12 h-12 rounded-full bg-terracotta text-paper flex items-center justify-center shadow-md border-2 border-paper ring-2 ring-terracotta/30 font-serif italic text-xl mb-3">
+                    27
+                </div>
+                <span class="text-[10px] uppercase tracking-[0.25em] text-terracotta font-semibold">
+                    Unsealed &bull; January 1, 2027
+                </span>
+                <h2 class="font-serif text-3xl sm:text-4xl text-espresso mt-1">
+                    A Letter for Your New Year
+                </h2>
+            </div>
+
+            <!-- Typed Paper Letter Body (Customize Here!) -->
+            <div id="letter-body" class="space-y-4 font-sans text-sm sm:text-[15px] leading-relaxed text-espresso/90 border-y border-walnut/15 py-6">
+                <p class="font-serif italic text-lg text-espresso">My dearest,</p>
+                <p>
+                    Flipping back through these twelve Polaroids reminded me how quickly a year goes by when you're building memories with someone you truly care about. From the quiet mornings to the spontaneous laughs, 2026 felt lighter simply because you were in it.
+                </p>
+                <p>
+                    As we step into 2027, my wish for you is peace in the busy days, courage for the dreams you've been holding quietly, and endless reasons to smile. Thank you for being my favorite person to talk to, laugh with, and come home to.
+                </p>
+                <p class="font-hand text-2xl text-terracotta pt-2">
+                    Here's to twelve more frames—and many more rolls of film—together.
+                </p>
+            </div>
+
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <span class="font-serif italic text-base text-walnut">
+                    Always yours, [Your Name]
+                </span>
+                <button id="replay-confetti-btn" type="button" class="px-4 py-2 rounded-full bg-paperDark hover:bg-gold/25 border border-walnut/20 text-xs font-medium text-espresso transition cursor-pointer">
+                    Celebrate Again ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT: DATA, DECK LOGIC, AUDIO & CONFETTI
+    =========================================== -->
+    <script>
+        /**
+         * =====================================================
+         * CUSTOMIZE YOUR 12 MONTHS HERE!
+         * Update `image`, `title`, `date`, `location`,
+         * `frontCaption`, and `backNote` for each month.
+         * =====================================================
+         */
+        const monthsData = [
+            {
+                short: "JAN", month: "January", date: "01.12.26", location: "Local Coffee Shop",
+                title: "A Slow Morning Start",
+                image: "./images/1-January.gif",
+                frontCaption: "Starting the year over iced lattes and making a quiet list of places we wanted to visit.",
+                backNote: "I still remember how you stole my hoodie that morning and refused to give it back. Best trade of 2026."
+            },
+            {
+                short: "FEB", month: "February", date: "02.14.26", location: "Late-Night Call",
+                title: "Hours Felt Like Minutes",
+                image: "./images/2-February.gif",
+                frontCaption: "A quick five-minute check-in that somehow stretched way past midnight.",
+                backNote: "That was the exact night I realized I could talk to you about literally nothing and still be completely happy."
+            },
+            {
+                short: "MAR", month: "March", date: "03.22.26", location: "Sunset Point",
+                title: "Chasing Golden Hour",
+                image: "./images/3-March.gif",
+                frontCaption: "The sky turned terracotta and gold right when we finally stopped rushing.",
+                backNote: "Fun fact: I took 14 blurry photos before getting this one, mostly because you kept making me laugh."
+            },
+            {
+                short: "APR", month: "April", date: "04.09.26", location: "Your Favorite Spot",
+                title: "Small Wins & Celebrations",
+                image: "./images/4-April.gif",
+                frontCaption: "Watching you handle a hectic month with so much calm and grace.",
+                backNote: "I don't say it enough, but seeing how hard you work genuinely inspires me every single week."
+            },
+            {
+                short: "MAY", month: "May", date: "05.17.26", location: "Weekend Drive",
+                title: "Slightly Lost, Very Happy",
+                image: "./images/5-May.gif",
+                frontCaption: "Missed one turn on the highway and accidentally found the best dinner spot.",
+                backNote: "Note to self: let you control the playlist, let me double-check the maps next time."
+            },
+            {
+                short: "JUN", month: "June", date: "06.21.26", location: "Dinner Table",
+                title: "Halfway Through 2026",
+                image: "./images/6-June.gif",
+                frontCaption: "Splitting dessert and realizing how much had already happened in six months.",
+                backNote: "Half a year down, and somehow my favorite part of every week was still just catching up with you."
+            },
+            {
+                short: "JUL", month: "July", date: "07.08.26", location: "Rainy Afternoon",
+                title: "Our Rainy Day Playlist",
+                image: "./images/7-July.gif",
+                frontCaption: "Trading songs back and forth while it poured outside all evening.",
+                backNote: "Every time track #3 comes on shuffle now, it instantly takes me right back to this afternoon."
+            },
+            {
+                short: "AUG", month: "August", date: "08.19.26", location: "City Lights",
+                title: "Last-Minute Plans",
+                image: "./images/8-August.gif",
+                frontCaption: "Proof that spontaneous ideas almost always turn into the best memories.",
+                backNote: "You were so tired that day and still showed up with the brightest energy. Thank you for always making time."
+            },
+            {
+                short: "SEP", month: "September", date: "09.14.26", location: "Cozy Evening",
+                title: "The Little Things",
+                image: "./images/9-September.gif",
+                frontCaption: "Knowing each other's exact order without having to ask anymore.",
+                backNote: "Inside joke forever: we still never agree on which movie to watch in under twenty minutes."
+            },
+            {
+                short: "OCT", month: "October", date: "10.26.26", location: "Quiet Reset",
+                title: "Safe Harbor",
+                image: "./images/10-October.gif",
+                frontCaption: "When life got noisy and busy, you felt like taking a deep breath.",
+                backNote: "Thank you for being patient with me during my stressed weeks. You have no idea how much that grounded me."
+            },
+            {
+                short: "NOV", month: "November", date: "11.18.26", location: "Late Dessert",
+                title: "Full Gratitude",
+                image: "./images/11-November.gif",
+                frontCaption: "Scrolling back through our gallery and smiling at how full the year felt.",
+                backNote: "My gratitude list this year basically started and ended with having you in my corner."
+            },
+            {
+                short: "DEC", month: "December", date: "12.31.26", location: "Right Here",
+                title: "Rolling Into 2027",
+                image: "./images/12-December.gif",
+                frontCaption: "Final frame on the roll—closing 2026 grateful for every single chapter.",
+                backNote: "Go open the 2027 letter whenever you're ready. Happy New Year, my favorite person!"
+            }
+        ];
+
+        // State
+        let currentIndex = 0;
+        let isFlipped = false;
+        let isMidnightUnlocked = false;
+        let soundEnabled = false;
+        const viewedMonths = new Set([0]);
+        let audioCtx = null;
+
+        // Soft Web Audio tactile click/flip sound (muted by default)
+        function playSoftFlipSound(pitch = 420) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(pitch * 0.45, audioCtx.currentTime + 0.06);
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.065);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.07);
+            } catch (e) { /* Ignore audio errors gracefully */ }
+        }
+
+        // Render Film Roll Tabs
+        function renderFilmRoll() {
+            const roll = document.getElementById('film-roll');
+            roll.innerHTML = monthsData.map((item, idx) => {
+                const isActive = idx === currentIndex;
+                const isViewed = viewedMonths.has(idx);
+                return `
+                    <button
+                        type="button"
+                        data-index="${idx}"
+                        class="snap-center shrink-0 px-3.5 py-2 rounded-[3px] border text-left transition-all duration-200 cursor-pointer flex flex-col min-w-[66px] ${
+                            isActive
+                                ? 'bg-paper text-espresso border-gold shadow-md -translate-y-0.5'
+                                : 'bg-[#3A2E23] text-paper/75 border-paper/15 hover:bg-[#493A2C] hover:text-paper'
+                        }"
+                    >
+                        <div class="flex items-center justify-between w-full gap-1.5">
+                            <span class="font-mono text-[10px] opacity-60">${String(idx + 1).padStart(2, '0')}</span>
+                            ${isViewed ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-terracotta' : 'bg-gold/70'}"></span>` : ''}
+                        </div>
+                        <span class="font-sans text-xs font-semibold tracking-wider mt-0.5">${item.short}</span>
+                    </button>
+                `;
+            }).join('');
+
+            roll.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectMonth(Number(btn.dataset.index));
+                });
+            });
+        }
+
+        // Update Active Polaroid Card
+        function selectMonth(index) {
+            if (index < 0) index = monthsData.length - 1;
+            if (index >= monthsData.length) index = 0;
+            currentIndex = index;
+            viewedMonths.add(index);
+
+            // Reset flip to front when changing months
+            isFlipped = false;
+            const inner = document.getElementById('polaroid-inner');
+            inner.classList.remove('is-flipped');
+
+            // Subtle re-enter animation
+            inner.classList.remove('card-enter');
+            void inner.offsetWidth; // trigger reflow
+            inner.classList.add('card-enter');
+
+            const item = monthsData[index];
+            document.getElementById('card-image').src = item.image;
+            document.getElementById('card-image').alt = `${item.month} 2026 memory`;
+            document.getElementById('card-date-stamp').textContent = item.date;
+            document.getElementById('card-month').textContent = item.month;
+            document.getElementById('card-location').textContent = item.location;
+            document.getElementById('card-title').textContent = item.title;
+            document.getElementById('card-front-caption').textContent = item.frontCaption;
+            document.getElementById('back-month-label').textContent = `${item.short} '26`;
+            document.getElementById('card-back-note').textContent = item.backNote;
+
+            document.getElementById('frame-counter').textContent = `Frame ${String(index + 1).padStart(2, '0')} / 12`;
+            document.getElementById('viewed-status').textContent = `${viewedMonths.size} of 12 memories opened`;
+
+            playSoftFlipSound(360);
+            renderFilmRoll();
+            updateLetterButtonState();
+        }
+
+        // Flip Polaroid 3D
+        function toggleFlip() {
+            isFlipped = !isFlipped;
+            document.getElementById('polaroid-inner').classList.toggle('is-flipped', isFlipped);
+            playSoftFlipSound(isFlipped ? 540 : 420);
+        }
+
+        // Unlock check for 2027 Letter
+        function updateLetterButtonState() {
+            const btn = document.getElementById('open-letter-btn');
+            const icon = document.getElementById('letter-btn-icon');
+            const text = document.getElementById('letter-btn-text');
+            const canOpen = isMidnightUnlocked || viewedMonths.size === monthsData.length;
+
+            if (canOpen) {
+                btn.disabled = false;
+                icon.textContent = '💌';
+                text.textContent = 'Open 2027 Letter';
+            } else {
+                btn.disabled = true;
+                icon.textContent = '🔒';
+                text.textContent = `2027 Letter (${viewedMonths.size}/12)`;
+            }
+        }
+
+        // Countdown to January 1, 2027 00:00:00 Local Time (WIB)
+        const targetTime = new Date(2027, 0, 1, 0, 0, 0).getTime();
+        let timerInterval;
+
+        function updateCountdown() {
+            const now = Date.now();
+            const diff = targetTime - now;
+
+            if (diff <= 0) {
+                document.getElementById('countdown-display').textContent = "HAPPY 2027!";
+                document.getElementById('countdown-label').textContent = "";
+                isMidnightUnlocked = true;
+                updateLetterButtonState();
+                clearInterval(timerInterval);
+                return;
+            }
+
+            const hrs = Math.floor(diff / (1000 * 60 * 60));
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown-display').textContent =
+                `${String(hrs).padStart(2, '0')}h : ${String(mins).padStart(2, '0')}m : ${String(secs).padStart(2, '0')}s`;
+        }
+
+        // Envelope Modal Open/Close
+        function openLetterModal() {
+            document.getElementById('letter-modal').classList.remove('hidden');
+            launchWarmConfetti();
+            playSoftFlipSound(620);
+        }
+
+        function closeLetterModal() {
+            document.getElementById('letter-modal').classList.add('hidden');
+        }
+
+        // Warm Editorial Confetti Burst
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchWarmConfetti() {
+            const palette = ['#C46D52', '#C5A059', '#7A8B74', '#EAE1D3', '#2B2118'];
+            for (let i = 0; i < 85; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: -15 - Math.random() * canvas.height * 0.3,
+                    w: Math.random() * 7 + 3,
+                    h: Math.random() * 4 + 2,
+                    color: palette[Math.floor(Math.random() * palette.length)],
+                    vy: Math.random() * 2.4 + 1.5,
+                    vx: (Math.random() - 0.5) * 1.6,
+                    rot: Math.random() * 360,
+                    vrot: (Math.random() - 0.5) * 6,
+                    alpha: 1
+                });
+            }
+            if (!animId) animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, idx) => {
+                p.y += p.vy;
+                p.x += p.vx;
+                p.rot += p.vrot;
+                if (p.y > canvas.height * 0.72) p.alpha -= 0.018;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rot * Math.PI) / 180);
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+
+                if (p.alpha <= 0 || p.y > canvas.height + 20) particles.splice(idx, 1);
+            });
+
+            if (particles.length > 0) {
+                animId = requestAnimationFrame(animateConfetti);
+            } else {
+                animId = null;
+            }
+        }
+
+        // Event Listeners & Init
+        window.addEventListener('DOMContentLoaded', () => {
+            selectMonth(0);
+            updateCountdown();
+            timerInterval = setInterval(updateCountdown, 1000);
+
+            document.getElementById('polaroid-inner').addEventListener('click', toggleFlip);
+            document.getElementById('flip-btn').addEventListener('click', toggleFlip);
+            document.getElementById('prev-btn').addEventListener('click', () => selectMonth(currentIndex - 1));
+            document.getElementById('next-btn').addEventListener('click', () => selectMonth(currentIndex + 1));
+            document.getElementById('mobile-prev-btn').addEventListener('click', () => selectMonth(currentIndex - 1));
+            document.getElementById('mobile-next-btn').addEventListener('click', () => selectMonth(currentIndex + 1));
+
+            document.getElementById('open-letter-btn').addEventListener('click', openLetterModal);
+            document.getElementById('close-modal-btn').addEventListener('click', closeLetterModal);
+            document.getElementById('replay-confetti-btn').addEventListener('click', launchWarmConfetti);
+
+            // Skip to Midnight preview toggle
+            document.getElementById('skip-midnight-btn').addEventListener('click', () => {
+                isMidnightUnlocked = true;
+                document.getElementById('countdown-display').textContent = "HAPPY 2027!";
+                document.getElementById('countdown-label').textContent = "";
+                updateLetterButtonState();
+                openLetterModal();
+            });
+
+            // Sound toggle
+            document.getElementById('sound-toggle').addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+                if (soundEnabled) playSoftFlipSound(520);
+            });
+
+            // Keyboard arrow support
+            window.addEventListener('keydown', (e) => {
+                if (!document.getElementById('letter-modal').classList.contains('hidden')) {
+                    if (e.key === 'Escape') closeLetterModal();
+                    return;
+                }
+                if (e.key === 'ArrowRight') selectMonth(currentIndex + 1);
+                if (e.key === 'ArrowLeft') selectMonth(currentIndex - 1);
+                if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    toggleFlip();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
